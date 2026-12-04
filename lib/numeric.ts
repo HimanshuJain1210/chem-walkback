@@ -15,13 +15,20 @@ export function parseNumber(raw: string): number | null {
   // drop a leading "pH =" / "x =" style label
   s = s.replace(/^[a-zA-Z\[\]()+\-⁺ ]{0,12}=\s*/, "");
   const num = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)`;
-  const exp = String.raw`\^?\s*\(?\s*([+-]?\d+)\s*\)?`;
-  // a × 10^b
-  let m = s.match(new RegExp(`^(${num})\\s*(?:x|X|×|\\*|·)\\s*10\\s*${exp}`));
-  if (m) return parseFloat(m[1]) * Math.pow(10, parseInt(m[2], 10));
-  // 10^b
-  m = s.match(new RegExp(`^10\\s*\\^\\s*\\(?\\s*([+-]?\\d+)\\s*\\)?`));
-  if (m) return Math.pow(10, parseInt(m[1], 10));
+  const pow = String.raw`\s*\^\s*\(?\s*(${num})\s*\)?`; // ^b, ^-b, ^(b), ^(-b)
+  const times = String.raw`\s*(?:x|X|×|\*|·)\s*`;
+  // a × b^c   (e.g. 1.34 x 10^-3, 2 × 3^2)
+  let m = s.match(new RegExp(`^(${num})${times}(${num})${pow}`));
+  if (m) return parseFloat(m[1]) * Math.pow(parseFloat(m[2]), parseFloat(m[3]));
+  // b^c   (e.g. 10^-5, 12^5, 2^(-1))
+  m = s.match(new RegExp(`^(${num})${pow}`));
+  if (m) {
+    const base = parseFloat(m[1]);
+    const e = parseFloat(m[2]);
+    // a negative base with a fractional power has no real value
+    if (base < 0 && !Number.isInteger(e)) return null;
+    return Math.pow(base, e);
+  }
   // plain or e-notation
   m = s.match(new RegExp(`^(${num}(?:[eE][+-]?\\d+)?)`));
   if (m) return parseFloat(m[1]);

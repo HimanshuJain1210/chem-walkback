@@ -174,6 +174,10 @@ function HowToType() {
             <td><code>1e-7</code> or <code>10^-7</code></td>
           </tr>
           <tr>
+            <td><Inline text={"$12^{5}$"} /></td>
+            <td><code>12^5</code> (any number to any power)</td>
+          </tr>
+          <tr>
             <td>A decimal or negative</td>
             <td><code>2.87</code> · <code>0.05</code> · <code>-2</code></td>
           </tr>

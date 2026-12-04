@@ -46,12 +46,14 @@ describe("numeric answers", () => {
   it.each([
     ["2.87", 2.87], ["pH = 2.87", 2.87], ["1.34e-3", 1.34e-3], ["1.34 x 10^-3", 1.34e-3], ["1.34×10⁻³", 1.34e-3],
     ["1.34*10^(-3)", 1.34e-3], ["10^-5", 1e-5], ["10⁻⁵", 1e-5], ["0.5 M", 0.5], ["-2", -2], ["−2.7", -2.7], ["6.022 × 10²³", 6.022e23], [".25", 0.25],
+    ["12^5", 248832], ["2^(-1)", 0.5], ["2 x 3^2", 18], ["10^(-5)", 1e-5], ["1.34 × 10^ -3", 1.34e-3], ["4^0.5", 2], ["12⁵", 248832],
   ])("parses %s", (input, value) => {
     const v = parseNumber(input as string)!;
     expect(Math.abs(v - (value as number)) / Math.abs(value as number)).toBeLessThan(1e-12);
   });
   it("rejects non-numbers", () => {
     expect(parseNumber("pata nahi")).toBeNull();
+    expect(parseNumber("(-8)^0.5")).toBeNull();
     expect(numericCorrect("", 1, 0.01)).toBe(false);
   });
   it("applies relative tolerance", () => {
