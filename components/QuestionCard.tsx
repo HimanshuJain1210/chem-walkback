@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/lib/types";
-import { numericCorrect } from "@/lib/numeric";
+import { numericCorrect, parseNumber } from "@/lib/numeric";
 import { Inline, Rich } from "./Rich";
 import { ReportError } from "./ReportError";
 
@@ -71,6 +71,8 @@ export function QuestionCard({ q, conceptId, eyebrow, title, hinglish, onDone }:
           {q.unit && <span className="unit">{q.unit}</span>}
         </div>
       )}
+      {q.type === "numeric" && !result && <NumberPreview value={value} />}
+      {q.type === "numeric" && !result && <HowToType />}
 
       {q.type === "mcq" && (
         <div className="options" role="radiogroup">
@@ -130,7 +132,68 @@ export function QuestionCard({ q, conceptId, eyebrow, title, hinglish, onDone }:
   );
 }
 
-function formatNum(n: number) {
+/** Live read-back of what the app understood, so typing slips are caught before Check. */
+function NumberPreview({ value }: { value: string }) {
+  if (!value.trim()) return null;
+  const n = parseNumber(value);
+  if (n === null || !Number.isFinite(n))
+    return (
+      <p className="preview warn" aria-live="polite">
+        Can't read this as a number yet. Try a form like <code>1.8e-5</code> or <code>1.8 x 10^-5</code>.
+      </p>
+    );
+  return (
+    <p className="preview" aria-live="polite">
+      Reading this as <Inline text={formatNum(n, true)} />
+    </p>
+  );
+}
+
+function HowToType() {
+  return (
+    <details className="howto">
+      <summary>How to type numbers and powers of ten</summary>
+      <table>
+        <thead>
+          <tr>
+            <th>To write</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><Inline text={"$6.022 \\times 10^{23}$"} /></td>
+            <td><code>6.022e23</code> or <code>6.022 x 10^23</code></td>
+          </tr>
+          <tr>
+            <td><Inline text={"$1.8 \\times 10^{-5}$"} /></td>
+            <td><code>1.8e-5</code> or <code>1.8 x 10^-5</code></td>
+          </tr>
+          <tr>
+            <td><Inline text={"$10^{-7}$"} /></td>
+            <td><code>1e-7</code> or <code>10^-7</code></td>
+          </tr>
+          <tr>
+            <td>A decimal or negative</td>
+            <td><code>2.87</code> · <code>0.05</code> · <code>-2</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        On a phone, <code>e</code> is quickest: it means “× 10 to the power”. No spaces needed, and you can leave out units. Also fine: <code>*</code> or <code>×</code>{" "}
+        instead of <code>x</code>, and brackets like <code>10^(-5)</code>.
+      </p>
+    </details>
+  );
+}
+
+function formatNum(n: number, exact = false) {
+  if (exact) {
+    const a = Math.abs(n);
+    if (n === 0 || (a >= 1e-3 && a < 1e5)) return String(Number(n.toPrecision(10)));
+    const [m, e] = n.toExponential().split("e");
+    return `$${Number(Number(m).toPrecision(10))} \\times 10^{${Number(e)}}$`;
+  }
   if (n === 0) return "0";
   const a = Math.abs(n);
   if (a >= 1e-3 && a < 1e5) return String(Number(n.toPrecision(4)));
